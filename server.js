@@ -1,13 +1,13 @@
-// ----------------- IMPORTAÇÕES -----------------
+
 const express = require("express");    
 const mysql = require("mysql2");       
-const bcrypt = require("bcryptjs");    // Para criptografar senhas
-const cors = require("cors");          // Permite conexões do frontend
-const jwt = require("jsonwebtoken");   // Para gerar e verificar tokens JWT
+const bcrypt = require("bcryptjs");    // criptografar senhas
+const cors = require("cors");          //conexões do frontend-back
+const jwt = require("jsonwebtoken");   // gerar e verificar tokens JWT
 
 const app = express();
 
-// ----------------- CONFIGURAÇÃO -----------------
+// CONFIGURAÇÃO 
 app.use(express.json()); // Permite receber JSON no corpo da requisição
 app.use(cors({ origin: "http://localhost:19006" })); // Permite frontend Expo ou navegador
 
@@ -18,15 +18,15 @@ const db = mysql.createConnection({
   database: "to_do",
 });
 
-// Chave secreta do JWT (troque para algo seguro em produção)
+// Chave do JWT 
 const SECRET_KEY = "brenda123";
 
-// ----------------- MIDDLEWARE JWT -----------------
+//  JWT 
 const authenticate = (req, res, next) => {
   const authHeader = req.headers.authorization;
   if (!authHeader) return res.status(401).json({ error: "Token não fornecido" });
 
-  const token = authHeader.split(" ")[1]; // Pega só a parte depois de "Bearer "
+  const token = authHeader.split(" ")[1]; 
   try {
     const decoded = jwt.verify(token, SECRET_KEY); // Verifica token
     req.user = decoded; // Salva dados do usuário na requisição
@@ -36,18 +36,20 @@ const authenticate = (req, res, next) => {
   }
 };
 
-// ----------------- USUÁRIOS -----------------
+//  USUÁRIOS 
 
 // Registrar novo usuário
 app.post("/register", async (req, res) => {
   const { name, email, password } = req.body;
 
+  //vê se já existe 
   db.query("SELECT * FROM users WHERE email=?", [email], async (err, result) => {
     if (err) return res.status(500).json({ error: "Erro no servidor" });
     if (result.length > 0) return res.status(400).json({ error: "Email já cadastrado" });
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
+    //coloca no banco
     db.query(
       "INSERT INTO users (name,email,password) VALUES (?,?,?)",
       [name, email, hashedPassword],
@@ -78,13 +80,13 @@ app.post("/login", (req, res) => {
   });
 });
 
-// ----------------- TAREFAS -----------------
+//////// Quando loga
 
 // Listar todas as tarefas de um usuário (rota protegida)
 app.get("/tasks/:user_id", authenticate, (req, res) => {
   const { user_id } = req.params;
 
-  // Garante que o usuário só acesse suas próprias tarefas
+  // Pra o usuário só acessar suas próprias tarefas
   if (req.user.id != user_id) return res.status(403).json({ error: "Acesso negado" });
 
   db.query("SELECT * FROM tasks WHERE user_id=?", [user_id], (err, results) => {
@@ -136,5 +138,5 @@ app.delete("/tasks/:id", authenticate, (req, res) => {
   });
 });
 
-// ----------------- SERVIDOR -----------------
+
 app.listen(3000, () => console.log("Servidor rodando na porta 3000"));
